@@ -177,9 +177,6 @@ The output is meant to feel like a digital editorial publication rather than a r
 - source lists separated from the main body
 - a short rabbit-hole question that invites curiosity
 
-## Local documentation
-
-`LOCAL_PROJECT_GUIDE.md` is excluded from Git and remains available only in the local workspace.
 
 ## Security
 
