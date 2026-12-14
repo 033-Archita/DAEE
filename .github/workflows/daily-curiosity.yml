@@ -5,6 +5,12 @@ on:
     # 04:30 UTC is 10:00 Asia/Kolkata (IST is UTC+05:30 year-round).
     - cron: "30 4 * * *"
   workflow_dispatch:
+    inputs:
+      force_send:
+        description: "Send again even if today's run is already completed"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -17,6 +23,7 @@ jobs:
       APP_ENV: production
       LOG_LEVEL: INFO
       TIMEZONE: Asia/Kolkata
+      FORCE_SEND: ${{ inputs.force_send || 'false' }}
       MONGO_URI: ${{ secrets.MONGO_URI }}
       MONGO_DATABASE: daily_curiosity
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

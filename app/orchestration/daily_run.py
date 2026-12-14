@@ -85,6 +85,25 @@ class DailyRunService:
         self._store.hset(self._key(date), mapping={"email_status": "sending"})
         return True
 
+    def reset_for_resend(self, date: str) -> DailyRun:
+        """Reset only delivery state while preserving today's reserved topics."""
+        key = self._key(date)
+        state = self._store.hgetall(key)
+        topics_json = state.get("topics", "[]")
+        topics = [TopicCandidate.from_dict(item) for item in json.loads(topics_json)]
+        if not topics:
+            return self.start(date)
+        self._store.delete(self._delivery_lock_key(date))
+        self._store.hset(
+            key,
+            mapping={
+                "status": "started",
+                "topics": topics_json,
+                "email_status": "failed",
+            },
+        )
+        return DailyRun(date=date, status="started", topics=topics)
+
     def mark_email_sent(self, date: str, gmail_message_id: str) -> None:
         self._store.hset(self._key(date), mapping={"email_status": "sent", "gmail_message_id": gmail_message_id})
         self._store.delete(self._delivery_lock_key(date))

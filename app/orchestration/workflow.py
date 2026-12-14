@@ -20,9 +20,10 @@ class WorkflowResult:
 
 
 class DailyWorkflow:
-    def __init__(self, services: ApplicationServices, *, timezone: str) -> None:
+    def __init__(self, services: ApplicationServices, *, timezone: str, force_send: bool = False) -> None:
         self._services, self._timezone = services, ZoneInfo(timezone)
         self._logger = logging.getLogger(__name__)
+        self._force_send = force_send
 
     def run(self, now: datetime | None = None) -> WorkflowResult:
         date = (now.astimezone(self._timezone) if now else datetime.now(self._timezone)).date().isoformat()
@@ -30,6 +31,10 @@ class DailyWorkflow:
         try:
             self._services.topic_generator.refill_if_needed()
             run = self._services.daily_runs.start(date)
+            if self._force_send:
+                reset = getattr(self._services.daily_runs, "reset_for_resend", None)
+                if reset is not None:
+                    run = reset(date)
             state = self._services.store.hgetall(f"daily:run:{date}")
             if run.status == "completed":
                 return WorkflowResult(date=date, status="already_completed")

@@ -96,3 +96,19 @@ def test_email_delivery_claim_prevents_duplicate_send_attempts():
     assert service.begin_email_delivery("2026-08-09") is False
     service.mark_email_send_failed("2026-08-09", "network error")
     assert service.begin_email_delivery("2026-08-09") is True
+
+
+def test_reset_for_resend_preserves_topics_and_clears_sent_state():
+    store, topics = repositories()
+    topics.add_to_pool([candidate(1), candidate(2), candidate(3)])
+    service = DailyRunService(store, topics)
+    original = service.start("2026-08-09")
+    service.mark_completed("2026-08-09")
+
+    reset = service.reset_for_resend("2026-08-09")
+    state = store.hgetall("daily:run:2026-08-09")
+
+    assert reset.status == "started"
+    assert reset.topics == original.topics
+    assert state["status"] == "started"
+    assert state["email_status"] == "failed"

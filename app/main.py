@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 from pathlib import Path
 
 from app.bootstrap import build_services
@@ -23,6 +24,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="Validate configuration and MongoDB Atlas without generating or sending anything.")
     parser.add_argument("--demo", action="store_true", help="Render a sample HTML email without MongoDB, API calls, or Gmail.")
     parser.add_argument("--demo-output", default="daily-curiosity-demo.html", help="File path for the demo HTML output.")
+    parser.add_argument("--force", action="store_true", help="Allow a manual resend after today's run was already completed.")
     args = parser.parse_args()
 
     if args.demo:
@@ -97,7 +99,8 @@ def main() -> int:
     if args.check:
         return 0
     try:
-        result = DailyWorkflow(services, timezone=settings.timezone).run()
+        force_send = args.force or os.getenv("FORCE_SEND", "").strip().lower() in {"1", "true", "yes"}
+        result = DailyWorkflow(services, timezone=settings.timezone, force_send=force_send).run()
     except Exception:
         logger.exception("Daily workflow failed", extra={"event": "daily_workflow_failed"})
         return 1
