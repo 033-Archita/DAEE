@@ -1,0 +1,47 @@
+name: Daily Curiosity
+
+on:
+  schedule:
+    # 04:30 UTC is 10:00 Asia/Kolkata (IST is UTC+05:30 year-round).
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-daily-curiosity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: production
+      LOG_LEVEL: INFO
+      TIMEZONE: Asia/Kolkata
+      MONGO_URI: ${{ secrets.MONGO_URI }}
+      MONGO_DATABASE: daily_curiosity
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: "gemini-3.5-flash-lite"
+      GEMINI_TIMEOUT_SECONDS: "20"
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_MODEL: "@cf/meta/llama-3.1-8b-instruct"
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: openrouter/free
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      LLM_PROVIDER_ORDER: gemini,openrouter,mistral
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      GMAIL_USER: ${{ secrets.GMAIL_USER }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install application
+        run: python -m pip install .
+      - name: Test Cloudflare Workers AI
+        continue-on-error: true
+        run: python -m app.llm.cloudflare
+      - name: Run daily workflow
+        run: python -m app.main
